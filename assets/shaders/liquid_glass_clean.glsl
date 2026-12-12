@@ -1,0 +1,99 @@
+#version 300 es
+precision mediump float;
+precision highp int;
+
+uniform highp vec2      uSize;
+uniform highp sampler2D uTexture;
+uniform highp vec4      uRect;
+uniform highp float     uRadius;
+uniform highp float     uDebug;
+uniform highp float     uBezel;
+uniform highp float     uRefract;
+uniform highp float     uMagnify;
+uniform highp float     uDisp;
+uniform highp float     uSat;
+uniform highp vec4      uTint;
+uniform highp float     uDark;
+uniform highp vec2      uLight;
+uniform highp float     uDpr;
+uniform highp float     uRim;
+
+in  highp vec2 _fragCoord;
+layout(location = 0) out highp vec4 fragColor;
+
+float sdRB(vec2 p, vec2 b, float r) {
+    vec2 d = abs(p) - b + vec2(r);
+    return min(max(d.x, d.y), 0.0) + length(max(d, vec2(0.0))) - r;
+}
+
+void main() {
+    highp vec2  halfB  = uRect.zw * 0.5;
+    highp vec2  p      = _fragCoord - (uRect.xy + halfB);
+    highp float r      = min(uRadius, min(halfB.x, halfB.y));
+    highp float sdf    = sdRB(p, halfB, r);
+
+    highp vec2  texMax = uSize - vec2(0.5);
+    highp vec2  uv     = clamp(_fragCoord, vec2(0.5), texMax) / uSize;
+    uv.y = 1.0 - uv.y;
+    highp vec4  raw    = texture(uTexture, uv);
+
+    highp vec4 outColor;
+
+    if (uDebug > 0.5) {
+        outColor = vec4(fract(_fragCoord.x * 0.00390625),
+                        fract(_fragCoord.y * 0.00390625),
+                        (sdf < 0.0) ? 1.0 : 0.2, 1.0);
+    } else if (sdf <= 1.0) {
+        highp float dx = sdRB(p + vec2(0.75, 0.0), halfB, r)
+                       - sdRB(p - vec2(0.75, 0.0), halfB, r);
+        highp float dy = sdRB(p + vec2(0.0, 0.75), halfB, r)
+                       - sdRB(p - vec2(0.0, 0.75), halfB, r);
+        highp vec2  g  = vec2(dx, dy);
+        highp float gl = length(g);
+        highp vec2  n  = (gl > 1e-5) ? (g / vec2(gl)) : vec2(0.0, -1.0);
+
+        highp float dEdge  = -sdf;
+        highp float tBezel = 1.0 - clamp(dEdge, 0.0, uBezel) / max(uBezel, 1.0);
+        highp float arc    = 1.0 - sqrt(max(1.0 - tBezel * tBezel, 0.0));
+
+        highp vec2  refrOff = (-n) * uRefract * arc;
+        highp vec2  magOff  = (p / max(uMagnify, 0.01)) - p;
+        highp float dispAmt = uDisp * (0.35 + 0.65 * arc);
+        highp float dispMag = dispAmt * 0.04;
+
+        highp vec2 uvC = clamp(_fragCoord + refrOff + magOff, vec2(0.5), texMax) / uSize;
+        uvC.y = 1.0 - uvC.y;
+        highp vec4 cC = texture(uTexture, uvC);
+
+        highp vec2 uvR = clamp(_fragCoord + (refrOff * (1.0 + dispAmt)) + (magOff * (1.0 + dispMag)),
+                               vec2(0.5), texMax) / uSize;
+        uvR.y = 1.0 - uvR.y;
+        highp vec2 uvB = clamp(_fragCoord + (refrOff * (1.0 - dispAmt)) + (magOff * (1.0 - dispMag)),
+                               vec2(0.5), texMax) / uSize;
+        uvB.y = 1.0 - uvB.y;
+
+        highp float aa = cC.a;
+        highp vec4  chr = vec4(texture(uTexture, uvR).x, cC.y, texture(uTexture, uvB).z, aa);
+
+        highp vec3 luma = vec3(dot(chr.xyz, vec3(0.2126, 0.7152, 0.0722)));
+        highp vec3 sat  = mix(luma, chr.xyz, vec3(uSat));
+
+        highp vec3 tinted = mix(sat, uTint.xyz * aa, vec3(uTint.w));
+
+        highp vec3 inner = tinted + (vec3(1.0) * pow(tBezel, 3.0) * mix(0.10, 0.05, uDark) * aa);
+
+        highp float ndl   = dot(n, uLight);
+        highp float front = max(ndl, 0.0);
+        highp float rimN  = (1.0 - smoothstep(0.0, 1.6 * uDpr, dEdge))
+                          * ((0.22 + 0.78 * pow(front, 1.4)) + 0.42 * pow(max(-ndl, 0.0), 2.0));
+        highp float rimW  = (1.0 - smoothstep(0.0, 5.0 * uDpr, dEdge)) * pow(front, 2.0);
+        highp vec3  rim    = inner + vec3(1.0) * (uRim * (rimN * mix(0.62, 0.40, uDark)
+                          + rimW * mix(0.16, 0.08, uDark))) * aa;
+
+        outColor = vec4(rim, aa);
+    } else {
+        outColor = raw;
+    }
+
+    fragColor = outColor;
+}

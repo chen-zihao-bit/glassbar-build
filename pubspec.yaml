@@ -1,22 +1,49 @@
-name: glass_bar_demo
-description: Liquid glass floating tab bar demo
-publish_to: none
-version: 1.0.0
+name: glassbar_clone
+description: 存根液态玻璃底栏 1:1 复刻（原版 shader + Tabler + 实测几何）
+publish_to: 'none'
+version: 1.0.0+1
+
 environment:
-  sdk: '>=3.2.0 <4.0.0'
+  sdk: '>=3.4.0 <4.0.0'
+  flutter: '>=3.24.0'
+
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.8
+  flutter_shaders: ^0.1.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_lints: ^4.0.0
+
 flutter:
   uses-material-design: true
-  assets:
+  shaders:
     - assets/shaders/liquid_glass.frag
-
-fonts:
-  - family: Tabler
-    fonts:
-      - asset: assets/fonts/tabler.ttf
+  assets:
+    - assets/shaders/
+  fonts:
+    - family: Tabler
+      fonts:
+        - asset: assets/fonts/Tabler.ttf
+    - family: MiSans
+      fonts:
+        - asset: assets/fonts/MiSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/MiSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/MiSans-Semibold.ttf
+          weight: 600
+        - asset: assets/fonts/MiSans-Bold.ttf
+          weight: 700
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-600.ttf
+          weight: 600
+        - asset: assets/fonts/Nunito-700.ttf
+          weight: 700
+        - asset: assets/fonts/Nunito-800.ttf
+          weight: 800
+        - asset: assets/fonts/Nunito-900.ttf
+          weight: 900
