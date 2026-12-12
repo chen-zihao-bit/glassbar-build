@@ -1,0 +1,7 @@
+# Lint rules for this project. Backed by the official Flutter lint set.
+# Docs: https://dart.dev/tools/analysis
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    # Add or override project-specific rules here.

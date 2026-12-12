@@ -1,0 +1,23 @@
+# Normalize line endings. Critical when developing on Windows: shell scripts
+# and YAML executed on Linux/macOS runners MUST use LF, or they break with
+# "/usr/bin/env: bash\r: No such file or directory" style errors.
+
+* text=auto eol=lf
+
+# Force LF for everything the runners execute or parse.
+*.sh   text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.dart text eol=lf
+*.md   text eol=lf
+VERSION text eol=lf
+
+# Binaries — never touch.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ipa binary
+*.apk binary
+*.aab binary
+*.jks binary
+*.keystore binary

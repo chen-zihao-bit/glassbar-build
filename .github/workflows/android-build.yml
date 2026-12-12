@@ -1,0 +1,146 @@
+name: Android Build (APK + AAB)
+
+# Builds a release APK (split per ABI) and an Android App Bundle (AAB).
+# By default the release build is signed with Flutter's debug key, which is
+# fine for sideloading/testing. To ship to Play Store, wire in a real
+# keystore via GitHub Secrets (see docs/build-android.md).
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - ".env.example"
+  workflow_dispatch:
+    inputs:
+      flutter_channel:
+        description: "Flutter channel to use"
+        default: "stable"
+        type: choice
+        options:
+          - stable
+          - beta
+
+concurrency:
+  group: android-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_CHANNEL: ${{ github.event.inputs.flutter_channel || 'stable' }}
+  JAVA_VERSION: "17"
+
+jobs:
+  build-android:
+    name: Build APK + AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Setup Java (Temurin ${{ env.JAVA_VERSION }})
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Setup Flutter (${{ env.FLUTTER_CHANNEL }})
+        uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: Print toolchain versions
+        run: |
+          flutter --version
+          dart --version
+          java -version
+
+      - name: Generate native platform folders if missing
+        # A freshly-cloned template may ship only Dart source. This adds the
+        # android/ (and ios/) scaffolding to the existing project without
+        # touching lib/ or pubspec.yaml. No-op once the folders are committed.
+        run: |
+          if [ ! -d android ]; then
+            flutter create --platforms=ios,android --org com.example .
+          fi
+
+      - name: Cache pub packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.PUB_CACHE }}
+            .dart_tool
+          key: ${{ runner.os }}-pub-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Run tests
+        run: |
+          if [ -d test ] && [ -n "$(find test -name '*_test.dart' -print -quit)" ]; then
+            flutter test --reporter expanded
+          else
+            echo "No tests found under test/ — skipping."
+          fi
+
+      - name: Read app version
+        id: version
+        run: |
+          if [ -f VERSION ]; then
+            VER=$(tr -d ' \t\n\r' < VERSION)
+          else
+            VER="0.0.0"
+          fi
+          echo "value=${VER}" >> "$GITHUB_OUTPUT"
+          echo "App version: ${VER}"
+
+      - name: Build APK (split per ABI)
+        run: flutter build apk --release --split-per-abi
+
+      - name: Build App Bundle (AAB)
+        run: flutter build appbundle --release
+
+      - name: Stage release artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/*.apk dist/ 2>/dev/null || true
+          cp build/app/outputs/bundle/release/*.aab dist/ 2>/dev/null || true
+          ls -lh dist/
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-${{ steps.version.outputs.value }}-${{ github.run_number }}
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-aab-${{ steps.version.outputs.value }}-${{ github.run_number }}
+          path: dist/*.aab
+          if-no-files-found: error
+          retention-days: 14

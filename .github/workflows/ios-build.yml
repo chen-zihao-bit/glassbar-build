@@ -1,0 +1,163 @@
+name: iOS Build (Unsigned IPA)
+
+# Builds an UNSIGNED .ipa on a free GitHub-hosted macOS runner.
+# The resulting IPA is meant to be re-signed and installed with Sideloadly
+# using a free Apple ID. No paid Apple Developer account is required.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - ".env.example"
+  workflow_dispatch:
+    inputs:
+      flutter_channel:
+        description: "Flutter channel to use"
+        default: "stable"
+        type: choice
+        options:
+          - stable
+          - beta
+      build_mode:
+        description: "Build mode"
+        default: "release"
+        type: choice
+        options:
+          - release
+          - profile
+          - debug
+
+# Cancel superseded runs on the same ref to save free-tier minutes.
+concurrency:
+  group: ios-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Principle of least privilege: this job only needs to read the repo.
+permissions:
+  contents: read
+
+# Reusable environment variables shared across all steps.
+env:
+  FLUTTER_CHANNEL: ${{ github.event.inputs.flutter_channel || 'stable' }}
+  BUILD_MODE: ${{ github.event.inputs.build_mode || 'release' }}
+  # Pin a known-good Xcode line. "latest-stable" tracks the newest stable
+  # Xcode preinstalled on the runner image without breaking on betas.
+  XCODE_VERSION: "latest-stable"
+
+jobs:
+  build-ios:
+    name: Build unsigned IPA
+    # macOS minutes count 10x against the free quota — keep this lean.
+    # "macos-latest" tracks the current stable image so the template keeps
+    # working for years; "Select Xcode: latest-stable" below pins the Xcode
+    # line so image upgrades don't silently switch to an Xcode beta.
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: ${{ env.XCODE_VERSION }}
+
+      - name: Setup Flutter (${{ env.FLUTTER_CHANNEL }})
+        uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          # Caches the Flutter SDK between runs (key derived from version).
+          cache: true
+
+      - name: Print toolchain versions
+        run: |
+          flutter --version
+          dart --version
+
+      - name: Generate native platform folders if missing
+        # A freshly-cloned template may ship only Dart source. This adds the
+        # ios/ (and android/) scaffolding to the existing project without
+        # touching lib/ or pubspec.yaml. No-op once the folders are committed.
+        run: |
+          if [ ! -d ios ]; then
+            flutter create --platforms=ios,android --org com.example .
+          fi
+
+      - name: Cache pub packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.PUB_CACHE }}
+            .dart_tool
+          key: ${{ runner.os }}-pub-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            ios/Pods
+            ~/.cocoapods
+            ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-pods-${{ hashFiles('ios/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Run tests
+        run: |
+          if [ -d test ] && [ -n "$(find test -name '*_test.dart' -print -quit)" ]; then
+            flutter test --reporter expanded
+          else
+            echo "No tests found under test/ — skipping."
+          fi
+
+      - name: Read app version
+        id: version
+        run: |
+          if [ -f VERSION ]; then
+            VER=$(tr -d ' \t\n\r' < VERSION)
+          else
+            VER="0.0.0"
+          fi
+          echo "value=${VER}" >> "$GITHUB_OUTPUT"
+          echo "App version: ${VER}"
+
+      - name: Build iOS (${{ env.BUILD_MODE }}, no codesign)
+        run: flutter build ios --${{ env.BUILD_MODE }} --no-codesign
+
+      - name: Package unsigned IPA
+        id: package
+        run: |
+          set -euo pipefail
+          APP_DIR="build/ios/iphoneos"
+          if [ ! -d "$APP_DIR/Runner.app" ]; then
+            echo "::error::Runner.app not found in $APP_DIR. Did the build succeed?"
+            exit 1
+          fi
+          IPA_NAME="app-${{ steps.version.outputs.value }}-${{ github.run_number }}.ipa"
+          mkdir -p dist "$APP_DIR/Payload"
+          cp -R "$APP_DIR/Runner.app" "$APP_DIR/Payload/"
+          (cd "$APP_DIR" && zip -qq -r "$IPA_NAME" Payload)
+          mv "$APP_DIR/$IPA_NAME" "dist/$IPA_NAME"
+          echo "ipa_name=${IPA_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Created dist/${IPA_NAME}"
+          ls -lh "dist/$IPA_NAME"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.ipa_name }}
+          path: dist/*.ipa
+          if-no-files-found: error
+          # Free tier keeps artifacts; cap retention to control storage usage.
+          retention-days: 14

@@ -1,0 +1,23 @@
+name: flutter_app_template
+description: "Minimal Flutter app used to validate the CI/CD template end-to-end."
+# Prevents accidental publishing to pub.dev.
+publish_to: "none"
+
+# Keep in sync with the VERSION file. Format: <semver>+<build-number>.
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
