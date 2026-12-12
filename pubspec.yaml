@@ -22,7 +22,7 @@ flutter:
   shaders:
     - assets/shaders/liquid_glass.frag
   assets:
-    - assets/shaders/
+    - assets/icons/cover.jpg
   fonts:
     - family: Tabler
       fonts:
