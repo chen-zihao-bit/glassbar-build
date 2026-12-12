@@ -84,7 +84,7 @@ class Spring1D {
   /// 判定是否已停稳
   bool isSettled(double t, double from, double to) {
     final v = valueAt(t, from, to);
-    final t0 = math.max(0, t - 0.016);
+    final t0 = math.max(0.0, t - 0.016);
     final v0 = valueAt(t0, from, to);
     return (v - to).abs() < 0.0015 && (v - v0).abs() < 0.0015;
   }
