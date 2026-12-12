@@ -38,7 +38,7 @@ class TablerIcon extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     String.fromCharCode(codepoint),
     style: TextStyle(fontFamily: 'Tabler', fontSize: size, color: color,
-      fontFeatures: const [FontFeature.characteristic(0)]),
+      ),
   );
 }
 
