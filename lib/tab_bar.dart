@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'spring.dart';
 import 'liquid_glass.dart';
-
-/// FloatingTabBar — 还原自快照 cungen/ui/widgets/tab_bar.dart
-/// 结构: LiquidGlass 胶囊 + Spring1D 驱动的滑动高亮 + 搜索悬浮球
 
 class TabItem {
   const TabItem(this.icon, this.label);
@@ -24,17 +22,15 @@ class FloatingTabBar extends StatefulWidget {
 class _FloatingTabBarState extends State<FloatingTabBar> with SingleTickerProviderStateMixin {
   late final Spring1D _pos = Spring1D(x: widget.index.toDouble());
   late final Ticker _ticker = createTicker(_onTick);
-  TickerFuture? _active;
+  Duration _last = Duration.zero;
+  double _target = 0;
 
   void _animateTo(int i) {
-    if (_active != null && !_active!.elapsed.isNegative) _ticker.stop();
-    _active = _ticker.start();
+    _ticker.stop();
+    _ticker.start();
     _last = Duration.zero;
     _target = i.toDouble();
   }
-
-  Duration _last = Duration.zero;
-  double _target = 0;
 
   void _onTick(Duration elapsed) {
     final dt = _last == Duration.zero ? 1 / 60.0 : (elapsed - _last).inMicroseconds / 1e6;
