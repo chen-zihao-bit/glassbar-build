@@ -1,5 +1,4 @@
-include: package:flutter_lints/flutter.yaml
+
 analyzer:
-  errors:
-    info: ignore
-    warning: ignore
+  language:
+    strict-casts: false
