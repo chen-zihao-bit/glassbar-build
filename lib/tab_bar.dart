@@ -42,8 +42,6 @@ class TablerIcon extends StatelessWidget {
   );
 }
 
-const _kGlassBlue = Color(0x2EFFFFFF);
-
 class LiquidStyle {
   const LiquidStyle({this.radius = 14, this.blur = 9, this.bezel = 0.2,
     this.magnify = 1.24, this.disp = 0, this.sat = 1.12,
