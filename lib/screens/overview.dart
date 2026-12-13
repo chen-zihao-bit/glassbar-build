@@ -485,33 +485,37 @@ class _Fan extends StatelessWidget {
     }
 
     return SizedBox(
-      height: 154,
+      height: 158,
       child: AnimatedBuilder(
         animation: progress,
         builder: (_, __) {
           final t = Curves.easeOutCubic.transform(progress.value);
-          // 原版排序：按角度排列（以中线为 0，向两侧张开）
+          // 原版 closure: int compare((double,Widget),(double,Widget))
+          // → 存 (角度, widget) 二元组，按角度排序后从后往前叠
           final n = cards.length;
-          final items = <(double, Widget)>[];
+          // 存 (角度, 索引, widget) —— 角度用于排序与倾斜，索引用于位移
+          final items = <(double, double, Widget)>[];
           for (var i = 0; i < n; i++) {
             final idx = i - (n - 1) / 2.0;
-            final angle = idx * 0.08 * t;
-            items.add((angle, _FanCard(method: cards[i], index: i)));
+            items.add((idx * 0.055, idx, _FanCard(method: cards[i], index: i)));
           }
           items.sort((a, b) => a.$1.compareTo(b.$1));
 
+          const spreadX = 30.0;
+          const liftY = 5.0;
+
           return Stack(
-            alignment: Alignment.center,
+            alignment: Alignment.bottomCenter,
             children: [
               for (final e in items)
-                Transform.rotate(
-                  angle: e.$1,
-                  alignment: Alignment.bottomCenter,
-                  child: Transform.translate(
-                    offset: Offset(e.$1 * 320 * t, e.$1.abs() * 18 * t),
+                Transform.translate(
+                  offset: Offset(e.$2 * spreadX * t, -e.$2.abs() * liftY * t),
+                  child: Transform.rotate(
+                    angle: e.$1 * t,
+                    alignment: Alignment.bottomCenter,
                     child: Transform.scale(
-                      scale: 1 - e.$1.abs() * 0.5,
-                      child: e.$2,
+                      scale: 1 - e.$2.abs() * 0.035 * t,
+                      child: e.$3,
                     ),
                   ),
                 ),
@@ -828,6 +832,16 @@ class _TxnRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           MoneyText(
+            txn.amount,
+            size: 14.5,
+            sign: txn.isIncome,
+            color: txn.isIncome ? Palette.income : Palette.text,
+          ),
+        ],
+      ),
+    );
+  }
+}Text(
             txn.amount,
             size: 14.5,
             sign: txn.isIncome,
