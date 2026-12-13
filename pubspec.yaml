@@ -1,11 +1,10 @@
 name: glassbar_clone
-description: 存根液态玻璃底栏 1:1 复刻（原版 shader + Tabler + 实测几何）
+description: 存根 1:1 复刻（原版 shader + Tabler + 实测几何）
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+26
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
-  flutter: '>=3.24.0'
 
 dependencies:
   flutter:
