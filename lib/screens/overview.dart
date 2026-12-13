@@ -841,14 +841,4 @@ class _TxnRow extends StatelessWidget {
       ),
     );
   }
-}Text(
-            txn.amount,
-            size: 14.5,
-            sign: txn.isIncome,
-            color: txn.isIncome ? Palette.income : Palette.text,
-          ),
-        ],
-      ),
-    );
-  }
 }
