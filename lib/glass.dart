@@ -104,21 +104,29 @@ class _LiquidGlassState extends State<LiquidGlass> {
         final w = constraints.maxWidth.isFinite ? constraints.maxWidth : 0.0;
         final h = constraints.maxHeight.isFinite ? constraints.maxHeight : 0.0;
 
+        // ── 坐标系注意 ──
+        // FlutterFragCoord() 返回的是**物理像素**，而 LayoutBuilder 给的是
+        // 逻辑像素。所以所有尺寸类 uniform 都必须乘 dpr，否则 uv 会偏 2 倍，
+        // 玻璃纹理整个错位。（这个坑踩过一次，记在这。）
+        final dpr2 = dpr <= 0 ? 2.0 : dpr;
+        final wp = w * dpr2;
+        final hp = h * dpr2;
+
         // uniform 顺序必须与 frag 声明严格一致：
         //  0,1 uSize | 2..5 uRect | 6 uRadius | 7 uDebug | 8 uBezel
         //  9 uRefract | 10 uMagnify | 11 uDisp | 12 uSat
         //  13..16 uTint | 17 uDark | 18,19 uLight | 20 uDpr | 21 uRim
         shader
-          ..setFloat(0, w)
-          ..setFloat(1, h)
+          ..setFloat(0, wp)
+          ..setFloat(1, hp)
           ..setFloat(2, 0)
           ..setFloat(3, 0)
-          ..setFloat(4, w)
-          ..setFloat(5, h)
-          ..setFloat(6, style.radius)
+          ..setFloat(4, wp)
+          ..setFloat(5, hp)
+          ..setFloat(6, style.radius * dpr2)
           ..setFloat(7, 0)
-          ..setFloat(8, style.bezel * 24)
-          ..setFloat(9, 12)
+          ..setFloat(8, style.bezel * 24 * dpr2)
+          ..setFloat(9, 12 * dpr2)
           ..setFloat(10, style.magnify)
           ..setFloat(11, style.disp)
           ..setFloat(12, style.sat)
@@ -129,7 +137,7 @@ class _LiquidGlassState extends State<LiquidGlass> {
           ..setFloat(17, widget.dark)
           ..setFloat(18, widget.light.dx)
           ..setFloat(19, widget.light.dy)
-          ..setFloat(20, dpr)
+          ..setFloat(20, dpr2)
           ..setFloat(21, style.rim);
 
         return ClipRRect(
