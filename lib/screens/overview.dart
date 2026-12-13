@@ -323,10 +323,14 @@ class _RoundBtn extends StatelessWidget {
           color: Palette.accent.withValues(alpha: 0.14),
           border: Border.all(color: Palette.accent.withValues(alpha: 0.3)),
         ),
-        child: Icon(
-          IconData(iconCp, fontFamily: 'Tabler'),
-          size: 20,
-          color: Palette.accent,
+        child: Text(
+          String.fromCharCode(iconCp),
+          style: const TextStyle(
+            fontFamily: 'Tabler',
+            fontSize: 19,
+            color: Palette.accent,
+            height: 1.0,
+          ),
         ),
       ),
     );

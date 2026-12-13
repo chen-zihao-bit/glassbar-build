@@ -24,7 +24,6 @@ class LedgerCat {
     this.visible = true,
   });
 
-  IconData get icon => IconData(iconCp, fontFamily: 'Tabler');
 }
 
 /// 原版全部分类（顺序即对象池顺序）
