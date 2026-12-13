@@ -157,10 +157,10 @@ const kCurrencies = <Currency>[
   Currency(code: 'USDT', symbol: 'USDT', name: '泰达币',   decimals: 2, isCrypto: true),
   Currency(code: 'TRY',  symbol: '₺',    name: '土耳其里拉', decimals: 2, isCrypto: false),
   Currency(code: 'JPY',  symbol: 'JP¥',  name: '日元',     decimals: 0, isCrypto: false),
-  Currency(code: 'HKD',  symbol: 'HK$',  name: '港币',     decimals: 2, isCrypto: false),
+  Currency(code: 'HKD',  symbol: 'HK\$',  name: '港币',     decimals: 2, isCrypto: false),
   Currency(code: 'GBP',  symbol: '£',    name: '英镑',     decimals: 2, isCrypto: false),
   Currency(code: 'EUR',  symbol: '€',    name: '欧元',     decimals: 2, isCrypto: false),
-  Currency(code: 'USD',  symbol: '$',    name: '美元',     decimals: 2, isCrypto: false),
+  Currency(code: 'USD',  symbol: '\$',    name: '美元',     decimals: 2, isCrypto: false),
   Currency(code: 'CNY',  symbol: '¥',    name: '人民币',   decimals: 2, isCrypto: false),
 ];
 
